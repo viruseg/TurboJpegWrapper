@@ -5,6 +5,8 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 output="${1:-$repo_root/artifacts/packages}"
 version="$(dotnet msbuild src/TurboJpeg.Wrapper/TurboJpeg.Wrapper.csproj -getProperty:Version -nologo)"
+target_frameworks="$(dotnet msbuild src/TurboJpeg.Wrapper/TurboJpeg.Wrapper.csproj -getProperty:TargetFrameworks -nologo)"
+IFS=';' read -r -a frameworks <<<"$target_frameworks"
 
 fail() {
   echo "verify-packages: $*" >&2
@@ -29,11 +31,15 @@ check_managed() {
   [[ -f "$package" ]] || fail "missing $package"
   local package_entries
   package_entries="$(entries "$package")"
-  grep -qxF "lib/net10.0/$id.dll" <<<"$package_entries" || fail "$id has no lib/net10.0/$id.dll"
-  grep -qxF "lib/net10.0/$id.xml" <<<"$package_entries" || fail "$id has no lib/net10.0/$id.xml"
-  local lib_count
+  local tfm
+  for tfm in "${frameworks[@]}"; do
+    grep -qxF "lib/$tfm/$id.dll" <<<"$package_entries" || fail "$id has no lib/$tfm/$id.dll"
+    grep -qxF "lib/$tfm/$id.xml" <<<"$package_entries" || fail "$id has no lib/$tfm/$id.xml"
+  done
+  local lib_count expected_lib_count
   lib_count="$(grep -c '^lib/' <<<"$package_entries" || true)"
-  [[ "$lib_count" -eq 2 ]] || fail "$id has $lib_count lib assets instead of 2"
+  expected_lib_count=$(( ${#frameworks[@]} * 2 ))
+  [[ "$lib_count" -eq "$expected_lib_count" ]] || fail "$id has $lib_count lib assets instead of $expected_lib_count"
   grep -qxF "README.md" <<<"$package_entries" || fail "$id has no README.md"
   grep -qxF "LICENSE" <<<"$package_entries" || fail "$id has no LICENSE"
   grep -qxF "THIRD-PARTY-NOTICES.md" <<<"$package_entries" || fail "$id has no THIRD-PARTY-NOTICES.md"
@@ -50,8 +56,10 @@ check_managed() {
   if ! grep -q '<license type="file">LICENSE</license>' <<<"$package_nuspec"; then
     fail "$id has no file-based LICENSE metadata"
   fi
-  if grep -q '<dependency ' <<<"$package_nuspec"; then
-    fail "$id declares package dependencies"
+  local unexpected_dependencies
+  unexpected_dependencies="$(grep '<dependency ' <<<"$package_nuspec" | grep -v '<dependency id="Microsoft.NET.ILLink.Tasks" ' || true)"
+  if [[ -n "$unexpected_dependencies" ]]; then
+    fail "$id declares unexpected package dependencies"
   fi
 }
 
