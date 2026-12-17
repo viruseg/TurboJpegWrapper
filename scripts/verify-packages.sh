@@ -74,6 +74,7 @@ check_native() {
   local package_entries
   package_entries="$(entries "$package")"
   grep -qxF "$asset" <<<"$package_entries" || fail "$id is missing $asset"
+  grep -qxF "README.md" <<<"$package_entries" || fail "$id is missing README.md"
   grep -qxF "LICENSE" <<<"$package_entries" || fail "$id is missing LICENSE"
   grep -qxF "THIRD-PARTY-NOTICES.md" <<<"$package_entries" || fail "$id is missing THIRD-PARTY-NOTICES.md"
   if grep -q '^lib/' <<<"$package_entries"; then
@@ -82,10 +83,21 @@ check_native() {
   local runtime_count
   runtime_count="$(grep -c '^runtimes/.*/native/' <<<"$package_entries" || true)"
   [[ "$runtime_count" -eq 1 ]] || fail "$id has $runtime_count runtime assets"
+  local package_readme
+  package_readme="$(unzip -p "$package" README.md)"
+  if ! grep -qxF "# $id" <<<"$package_readme"; then
+    fail "$id README title is not '# $id'"
+  fi
+  if ! grep -qF 'Part of the [`TurboJpeg.Wrapper`]' <<<"$package_readme"; then
+    fail "$id README does not state it is part of TurboJpeg.Wrapper"
+  fi
   local package_nuspec
   package_nuspec="$(unzip -p "$package" "$(grep '\.nuspec$' <<<"$package_entries")")"
   if ! grep -q '<license type="file">LICENSE</license>' <<<"$package_nuspec"; then
     fail "$id has no file-based LICENSE metadata"
+  fi
+  if ! grep -q '<readme>README.md</readme>' <<<"$package_nuspec"; then
+    fail "$id has no README metadata"
   fi
   if grep -q '<dependency ' <<<"$package_nuspec"; then
     fail "$id declares dependencies"

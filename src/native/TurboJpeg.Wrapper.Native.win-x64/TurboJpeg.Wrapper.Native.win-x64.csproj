@@ -5,9 +5,13 @@
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
     <PackageId>TurboJpeg.Wrapper.Native.win-x64</PackageId>
-    <Description>TurboJPEG 3.2.2 native library for Windows x64, used by TurboJpeg.Wrapper.</Description>
+    <Description>Part of TurboJpeg.Wrapper. TurboJPEG 3.2.2 native library for Windows x64.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="README.md"
+          Pack="true"
+          PackagePath="\" />
     <None Include="..\..\..\native\win-x64\turbojpeg.dll"
           Link="runtimes\win-x64\native\turbojpeg.dll"
           CopyToOutputDirectory="PreserveNewest"
