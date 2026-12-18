@@ -2,6 +2,8 @@
   <PropertyGroup>
     <Version>3.2.2</Version>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <PackageProjectUrl>https://github.com/viruseg/TurboJpegWrapper</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/viruseg/TurboJpegWrapper</RepositoryUrl>
   </PropertyGroup>
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)LICENSE"

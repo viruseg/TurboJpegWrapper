@@ -24,6 +24,17 @@ nupkg() {
 package_count="$(find "$output" -maxdepth 1 -type f -name '*.nupkg' | wc -l | tr -d ' ')"
 [[ "$package_count" -eq 6 ]] || fail "expected 6 packages, found $package_count"
 
+check_package_urls() {
+  local id="$1"
+  local package_nuspec="$2"
+  if ! grep -qF '<projectUrl>https://github.com/viruseg/TurboJpegWrapper</projectUrl>' <<<"$package_nuspec"; then
+    fail "$id has no PackageProjectUrl metadata"
+  fi
+  if ! grep -qF '<repository type="git" url="https://github.com/viruseg/TurboJpegWrapper"' <<<"$package_nuspec"; then
+    fail "$id has no RepositoryUrl metadata"
+  fi
+}
+
 check_managed() {
   local id="$1"
   local package
@@ -61,6 +72,7 @@ check_managed() {
   if [[ -n "$unexpected_dependencies" ]]; then
     fail "$id declares unexpected package dependencies"
   fi
+  check_package_urls "$id" "$package_nuspec"
 }
 
 check_managed TurboJpeg.Wrapper
@@ -102,6 +114,7 @@ check_native() {
   if grep -q '<dependency ' <<<"$package_nuspec"; then
     fail "$id declares dependencies"
   fi
+  check_package_urls "$id" "$package_nuspec"
 }
 
 check_native TurboJpeg.Wrapper.Native.win-x64 runtimes/win-x64/native/turbojpeg.dll
